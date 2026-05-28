@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jarvis UI</title>
+<style>
+body {
+    margin: 0;
+    background: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+    font-family: Arial;
+}
+
+.container {
+    position: relative;
+    width: 300px;
+    height: 300px;
+}
+
+.circle {
+    position: absolute;
+    border: 2px solid cyan;
+    border-radius: 50%;
+    animation: rotate 10s linear infinite;
+}
+
+.circle1 {
+    width: 300px;
+    height: 300px;
+}
+
+.circle2 {
+    width: 220px;
+    height: 220px;
+    top: 40px;
+    left: 40px;
+    animation-direction: reverse;
+}
+
+.circle3 {
+    width: 140px;
+    height: 140px;
+    top: 80px;
+    left: 80px;
+}
+
+.core {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background: cyan;
+    border-radius: 50%;
+    top: 120px;
+    left: 120px;
+    box-shadow: 0 0 20px cyan, 0 0 40px cyan;
+}
+
+@keyframes rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+button {
+    position: absolute;
+    bottom: -80px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 20px;
+    background: cyan;
+    border: none;
+    cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="circle circle1"></div>
+    <div class="circle circle2"></div>
+    <div class="circle circle3"></div>
+    <div class="core"></div>
+    <canvas id="wave"></canvas>
+    <button id="micBtn">Start</button>
+</div>
+
+<script>
+const canvas = document.getElementById("wave");
+const ctx = canvas.getContext("2d");
+canvas.width = 300;
+canvas.height = 300;
+
+let audioContext, analyser, dataArray;
+
+const centerX = canvas.width / 2;
+const centerY = canvas.height / 2;
+
+
+document.getElementById("micBtn").onclick = async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+    audioContext = new AudioContext();
+    const source = audioContext.createMediaStreamSource(stream);
+
+    analyser = audioContext.createAnalyser();
+    source.connect(analyser);
+
+    analyser.fftSize = 128;
+    const bufferLength = analyser.frequencyBinCount;
+    dataArray = new Uint8Array(bufferLength);
+
+    draw();
+};
+
+function draw() {
+    requestAnimationFrame(draw);
+
+    analyser.getByteFrequencyData(dataArray);
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let radius = 70;
+
+    for (let i = 0; i < dataArray.length; i++) {
+        let value = dataArray[i];
+        let angle = (i / dataArray.length) * Math.PI * 2;
+
+        let barHeight = value / 2;
+
+        let x1 = centerX + Math.cos(angle) * radius;
+        let y1 = centerY + Math.sin(angle) * radius;
+
+        let x2 = centerX + Math.cos(angle) * (radius + barHeight);
+        let y2 = centerY + Math.sin(angle) * (radius + barHeight);
+
+        ctx.strokeStyle = "cyan";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+    }
+}
+</script>
+
+</body>
+</html>
